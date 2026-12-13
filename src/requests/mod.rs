@@ -9,6 +9,31 @@ const GREEN: Color32 = Color32::from_rgb(99, 228, 170);
 const DIM: Color32 = Color32::from_rgb(165, 183, 203);
 const WARN: Color32 = Color32::from_rgb(255, 180, 106);
 const LIMIT: usize = 40 * 1024 * 1024;
+const PANEL: Color32 = Color32::from_rgb(21, 26, 33);
+const BORDER: Color32 = Color32::from_rgb(48, 59, 71);
+const CYAN: Color32 = Color32::from_rgb(66, 221, 244);
+const BLUE: Color32 = Color32::from_rgb(32, 57, 81);
+const WHITE: Color32 = Color32::from_rgb(236, 241, 247);
+
+fn action_button(ui: &mut Ui, label: &str) -> Response {
+    ui.add(
+        Button::new(
+            RichText::new(label).color(WHITE).size(14.),
+        )
+        .fill(PANEL)
+        .stroke(Stroke::new(1.0_f32, BORDER))
+        .corner_radius(CornerRadius::same(8)),
+    )
+}
+
+fn pill_button(ui: &mut Ui, label: &str, selected: bool) -> Response {
+    ui.add(
+        Button::new(RichText::new(label).size(14.))
+            .fill(if selected { BLUE } else { PANEL })
+            .stroke(Stroke::new(1.0_f32, if selected { CYAN } else { BORDER }))
+            .corner_radius(CornerRadius::same(14)),
+    )
+}
 
 #[derive(Default)]
 pub struct Inspector {
@@ -64,12 +89,18 @@ impl Pane {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().button_padding = vec2(6., 4.);
             for f in Format::ALL {
-                if ui.selectable_label(self.format == f, f.label()).clicked() {
+                if pill_button(ui, f.label(), self.format == f).clicked() {
                     self.render(msg, f)
                 }
             }
             if ui
-                .add_enabled(!self.text.is_empty(), Button::new("Copy"))
+                .add_enabled(
+                    !self.text.is_empty(),
+                    Button::new(RichText::new("Copy").size(14.).color(WHITE))
+                        .fill(PANEL)
+                        .stroke(Stroke::new(1.0_f32, BORDER))
+                        .corner_radius(CornerRadius::same(8)),
+                )
                 .on_hover_text("Copy this entire view")
                 .clicked()
             {
@@ -91,12 +122,27 @@ impl Pane {
         let pages = self.text.len().div_ceil(chunk);
         if pages > 1 {
             ui.horizontal(|ui| {
-                if ui.add_enabled(self.page > 0, Button::new("Previous")).clicked() {
+                if ui
+                    .add_enabled(
+                        self.page > 0,
+                        Button::new(RichText::new("Previous").size(14.).color(WHITE))
+                            .fill(PANEL)
+                            .stroke(Stroke::new(1.0_f32, BORDER))
+                            .corner_radius(CornerRadius::same(8)),
+                    )
+                    .clicked()
+                {
                     self.page -= 1
                 }
                 ui.label(format!("{} / {pages}", self.page + 1));
                 if ui
-                    .add_enabled(self.page + 1 < pages, Button::new("Next"))
+                    .add_enabled(
+                        self.page + 1 < pages,
+                        Button::new(RichText::new("Next").size(14.).color(WHITE))
+                            .fill(PANEL)
+                            .stroke(Stroke::new(1.0_f32, BORDER))
+                            .corner_radius(CornerRadius::same(8)),
+                    )
                     .clicked()
                 {
                     self.page += 1
@@ -244,7 +290,7 @@ impl Inspector {
     fn contents(&mut self, ui: &mut Ui, ctx: &Context) {
         ui.horizontal_wrapped(|ui| {
             let home = Self::home_dir();
-            if ui.button(RichText::new("Open HAR").color(TEAL)).clicked()
+            if action_button(ui, "Open HAR").clicked()
                 && let Some(path) = platform::choose_file(
                     &home,
                     &["HTTP archive (*.har, *.json) | *.har *.json"],
@@ -253,7 +299,13 @@ impl Inspector {
                 self.open_file(path, false)
             }
             if ui
-                .button("Follow HTTP log")
+                .add_enabled(
+                    true,
+                    Button::new("Follow HTTP log")
+                        .fill(PANEL)
+                        .stroke(Stroke::new(1.0_f32, BORDER))
+                        .corner_radius(CornerRadius::same(8)),
+                )
                 .on_hover_text("One HAR entry per JSON line from an app you control")
                 .clicked()
                 && let Some(path) = platform::choose_file(
@@ -264,7 +316,7 @@ impl Inspector {
                 self.open_file(path, true)
             }
             if self.feed.is_some() {
-                if ui.button("Stop").clicked() {
+                if action_button(ui, "Stop").clicked() {
                     self.feed = None;
                     self.follow = false;
                 }
@@ -272,7 +324,7 @@ impl Inspector {
                     self.select(self.entries.len().saturating_sub(1));
                 }
             }
-            if ui.button("Clear").clicked() {
+            if action_button(ui, "Clear").clicked() {
                 *self = Self {
                     open: true,
                     ..Default::default()
@@ -392,7 +444,7 @@ impl Inspector {
                 &e.status,
             );
             ui.colored_label(DIM, &e.time);
-            if ui.small_button("Copy URL").clicked() {
+            if action_button(ui, "Copy URL").clicked() {
                 ctx.copy_text(e.url.clone())
             }
         });

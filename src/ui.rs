@@ -1,5 +1,5 @@
 use crate::*;
-use std::{io, io::Write, path::PathBuf, sync::atomic::Ordering::Relaxed};
+use std::{io::Write, path::PathBuf, sync::atomic::Ordering::Relaxed};
 
 const BG: Color32 = Color32::from_rgb(14, 18, 23);
 const PANEL: Color32 = Color32::from_rgb(21, 26, 33);
@@ -10,6 +10,10 @@ const CYAN: Color32 = Color32::from_rgb(66, 221, 244);
 const GREEN: Color32 = Color32::from_rgb(91, 229, 155);
 const BLUE: Color32 = Color32::from_rgb(32, 57, 81);
 const RED: Color32 = Color32::from_rgb(255, 135, 112);
+const HOVER: Color32 = Color32::from_rgb(28, 35, 46);
+const PANEL_DK: Color32 = Color32::from_rgb(15, 20, 26);
+const CHIP_LIVE_BG: Color32 = Color32::from_rgb(18, 38, 30);
+const CHIP_OFFLINE_BG: Color32 = Color32::from_rgb(46, 24, 22);
 const TYPES: [&str; 7] = [
     "All", "Firewall", "Network", "DNS", "Files", "Registry", "Process",
 ];
@@ -22,6 +26,50 @@ fn color(k: &str) -> Color32 {
         "Process" => GREEN,
         _ => CYAN,
     }
+}
+
+fn pill_button(ui: &mut Ui, label: &str, selected: bool) -> Response {
+    pill_button_color(ui, label, if selected { CYAN } else { WHITE }, selected)
+}
+
+fn pill_button_color(ui: &mut Ui, label: &str, fg: Color32, selected: bool) -> Response {
+    ui.add(
+        Button::new(RichText::new(label).color(fg).strong())
+            .fill(if selected { BLUE } else { PANEL })
+            .stroke(Stroke::new(1.0_f32, if selected { CYAN } else { BORDER }))
+            .corner_radius(CornerRadius::same(14)),
+    )
+}
+
+fn action_button(ui: &mut Ui, label: impl Into<WidgetText>) -> Response {
+    ui.add(
+        Button::new(label)
+            .fill(PANEL)
+            .stroke(Stroke::new(1.0_f32, BORDER))
+            .corner_radius(CornerRadius::same(8)),
+    )
+}
+
+fn status_chip(ui: &mut Ui, live: bool, text: &str) -> Response {
+    ui.add(
+        Button::new(
+            RichText::new(format!("\u{25CF} {text}"))
+                .color(if live { GREEN } else { RED })
+                .strong(),
+        )
+        .fill(if live { CHIP_LIVE_BG } else { CHIP_OFFLINE_BG })
+        .stroke(Stroke::new(1.0_f32, if live { GREEN } else { RED }))
+        .corner_radius(CornerRadius::same(14)),
+    )
+}
+
+fn pill_chip(ui: &mut Ui, label: &str, fg: Color32, bg: Color32) {
+    ui.add(
+        Button::new(RichText::new(label).color(fg).strong())
+            .fill(bg)
+            .stroke(Stroke::new(1.0_f32, fg))
+            .corner_radius(CornerRadius::same(14)),
+    );
 }
 
 fn text(p: &Painter, at: Pos2, s: &str, size: f32, c: Color32, w: f32) {
@@ -100,7 +148,6 @@ pub struct Desk {
     rx: Receiver<Msg>,
     fast: Receiver<Entry>,
     _trace: Option<tracing::JoinHandleMarker>,
-    notifier: platform::Notifier,
     status: [String; 3],
     names: Processes,
     rows: VecDeque<Entry>,
@@ -119,8 +166,6 @@ pub struct Desk {
     span: i64,
     gpu: Option<gpu::GpuInfo>,
     gpu_history: VecDeque<f32>,
-    sudo: Option<SudoPrompt>,
-    sudo_rx: Option<Receiver<io::Result<()>>>,
     tab: Tab,
     sys: Option<sysmetrics::Snapshot>,
     sys_prev: Option<sysmetrics::Snapshot>,
@@ -135,11 +180,6 @@ pub struct Desk {
 enum Tab {
     Activity,
     System,
-}
-
-struct SudoPrompt {
-    password: String,
-    error: String,
 }
 
 impl Desk {
@@ -173,10 +213,31 @@ impl Desk {
         v.widgets.inactive.bg_fill = PANEL;
         v.widgets.inactive.weak_bg_fill = PANEL;
         v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, BORDER);
+        v.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, WHITE);
+        v.widgets.inactive.corner_radius = CornerRadius::same(8);
+        v.widgets.hovered.bg_fill = HOVER;
+        v.widgets.hovered.weak_bg_fill = HOVER;
+        v.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, BORDER);
+        v.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, WHITE);
+        v.widgets.hovered.corner_radius = CornerRadius::same(8);
+        v.widgets.active.bg_fill = BLUE;
+        v.widgets.active.weak_bg_fill = BLUE;
+        v.widgets.active.bg_stroke = Stroke::new(1.0_f32, CYAN);
+        v.widgets.active.fg_stroke = Stroke::new(1.0_f32, WHITE);
+        v.widgets.active.corner_radius = CornerRadius::same(8);
+        v.widgets.open.bg_fill = HOVER;
+        v.widgets.open.weak_bg_fill = HOVER;
+        v.widgets.open.corner_radius = CornerRadius::same(8);
         v.selection.bg_fill = BLUE;
+        v.selection.stroke = Stroke::new(1.0_f32, CYAN);
+        v.hyperlink_color = CYAN;
+        v.window_corner_radius = CornerRadius::same(8);
+        v.window_stroke = Stroke::new(1.0_f32, BORDER);
         cc.egui_ctx.set_visuals(v);
         cc.egui_ctx.style_mut(|s| {
-            s.spacing.button_padding = vec2(10., 6.);
+            s.spacing.item_spacing = vec2(8., 6.);
+            s.spacing.button_padding = vec2(10., 5.);
+            s.spacing.window_margin = Margin::same(8);
             s.spacing.interact_size.y = 28.;
             s.text_styles
                 .insert(TextStyle::Body, FontId::proportional(15.));
@@ -215,7 +276,6 @@ impl Desk {
             rx,
             fast,
             _trace: trace.ok(),
-            notifier: platform::Notifier::new(),
             status: ["Firewall starting".into(), "Sampling".into(), status],
             names: HashMap::new(),
             rows: VecDeque::new(),
@@ -236,8 +296,6 @@ impl Desk {
             span: 0,
             gpu: None,
             gpu_history: VecDeque::new(),
-            sudo: None,
-            sudo_rx: None,
             tab: Tab::Activity,
             sys: None,
             sys_prev: None,
@@ -293,9 +351,15 @@ impl Desk {
     }
 
     fn top(&mut self, ctx: &Context) {
-        TopBottomPanel::top("top").show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.set_height(46.);
+        TopBottomPanel::top("top")
+            .frame(
+                Frame::side_top_panel(&ctx.style())
+                    .fill(BG)
+                    .corner_radius(CornerRadius::same(10))
+                    .inner_margin(Margin::same(6)),
+            )
+            .show(ctx, |ui| {
+            ui.horizontal_wrapped(|ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(39., 30.), Sense::hover());
                 let pts = [
                     (0., 15.),
@@ -311,29 +375,22 @@ impl Desk {
                     Stroke::new(2.6_f32, CYAN),
                 ));
                 ui.label(RichText::new("Trace").strong().size(25.));
-                ui.add_space(10.);
-                if ui
-                    .selectable_label(self.tab == Tab::Activity, "Activity")
+                ui.add_space(6.);
+                if pill_button(ui, "Activity", self.tab == Tab::Activity)
                     .on_hover_text("Firewall, network, processes activity")
                     .clicked()
                 {
                     self.tab = Tab::Activity;
                 }
-                if ui
-                    .selectable_label(self.tab == Tab::System, "System")
+                if pill_button(ui, "System", self.tab == Tab::System)
                     .on_hover_text("CPU, RAM, disk, GPU and processes by scope")
                     .clicked()
                 {
                     self.tab = Tab::System;
                 }
-                ui.add_space(10.);
+                ui.add_space(6.);
                 let live = self.status[0] == "Firewall live";
-                if ui
-                    .selectable_label(
-                        self.filter == 1,
-                        RichText::new(format!("• {}", self.status[0]))
-                            .color(if live { GREEN } else { RED }),
-                    )
+                if status_chip(ui, live, &self.status[0])
                     .on_hover_text("View system-wide firewall events")
                     .clicked()
                 {
@@ -344,21 +401,22 @@ impl Desk {
                     self.replay = false;
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui
-                        .button("Export")
+                    if action_button(ui, "Export")
                         .on_hover_text("Save filtered events as JSON Lines")
                         .clicked()
                     {
                         self.message = "export".into();
                     }
-                    if ui
-                        .button(if self.frozen.is_none() {
+                    if action_button(
+                        ui,
+                        if self.frozen.is_none() {
                             "Pause view"
                         } else {
                             "Resume"
-                        })
-                        .on_hover_text("Capture and alerts continue while paused")
-                        .clicked()
+                        },
+                    )
+                    .on_hover_text("Capture and alerts continue while paused")
+                    .clicked()
                     {
                         self.replay = false;
                         self.message.clear();
@@ -368,16 +426,14 @@ impl Desk {
                             None
                         };
                     }
-                    if ui
-                        .button("Replay")
+                    if action_button(ui, "Replay")
                         .on_hover_text("Select a Trace JSONL export")
                         .clicked()
                         && let Some(path) = platform::choose_log(&directory())
                     {
                         self.replay_file(&path);
                     }
-                    if ui
-                        .button(RichText::new("Requests").color(CYAN))
+                    if action_button(ui, RichText::new("Requests").color(CYAN))
                         .on_hover_text(
                             "Inspect HTTP requests and responses from HAR or a live HTTP log",
                         )
@@ -385,33 +441,14 @@ impl Desk {
                     {
                         self.inspector.open = true;
                     }
-                    if ui.button("Test alert").clicked() {
-                        self.message = if self.notifier.alert(
-                            "Trace • Test alert",
-                            "Firewall notifications are enabled for this test.",
-                        ) {
-                            "Test sent via notify-send"
-                        } else {
-                            "notify-send unavailable"
-                        }
-                        .into();
-                    }
                     if ui.checkbox(&mut self.alerts, "Firewall alerts").changed() {
                         firewall::ALERTS.store(self.alerts, Relaxed);
-                    }
-                    if !platform::elevated()
-                        && ui
-                            .button("sudo")
-                            .on_hover_text("Authenticate to unlock DNS sniffing and nftables (restart after authenticating)")
-                            .clicked()
-                    {
-                        self.start_sudo();
                     }
                 });
             });
             if let Some(e) = self.last.clone() {
                 ui.horizontal(|ui| {
-                    if ui.button("Dismiss").clicked() {
+                    if action_button(ui, "Dismiss").clicked() {
                         self.last = None;
                     }
                     if ui
@@ -429,9 +466,15 @@ impl Desk {
                 });
             }
         });
-        TopBottomPanel::bottom("status").show(ctx, |ui| {
+        TopBottomPanel::bottom("status")
+            .frame(
+                Frame::group(&ctx.style())
+                    .fill(BG)
+                    .corner_radius(CornerRadius::same(10))
+                    .inner_margin(Margin::same(6)),
+            )
+            .show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.set_height(27.);
                 ui.colored_label(DIM, &self.status[1]);
                 ui.separator();
                 ui.colored_label(
@@ -444,7 +487,7 @@ impl Desk {
                     ui.colored_label(RED, format!("{drops} events dropped"));
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.small_button("Open exports").clicked()
+                    if action_button(ui, "Open exports").clicked()
                         && let Err(error) = platform::open_folder(&directory())
                     {
                         self.message = error.to_string();
@@ -465,6 +508,13 @@ impl Desk {
             .resizable(true)
             .default_width(291.)
             .width_range(230.0..=395.)
+            .frame(
+                Frame::group(&ctx.style())
+                    .fill(BG)
+                    .corner_radius(CornerRadius::same(10))
+                    .inner_margin(Margin::same(8))
+                    .outer_margin(Margin::same(4)),
+            )
             .show(ctx, |ui| {
                 ui.add_space(10.);
                 ui.label(RichText::new("Processes").size(21.).strong());
@@ -475,13 +525,12 @@ impl Desk {
                         .desired_width(f32::INFINITY),
                 );
                 ui.add_space(6.);
-                if ui
-                    .add_sized(
-                        [ui.available_width(), 32.],
-                        Button::new(format!("All processes ({})", self.names.len()))
-                            .selected(self.pid == 0),
-                    )
-                    .clicked()
+                if pill_button(
+                    ui,
+                    &format!("All processes ({})", self.names.len()),
+                    self.pid == 0,
+                )
+                .clicked()
                 {
                     self.select(0, "All processes".into());
                 }
@@ -590,91 +639,6 @@ impl Desk {
 }
 
 impl Desk {
-    fn start_sudo(&mut self) {
-        self.sudo = Some(SudoPrompt {
-            password: String::new(),
-            error: String::new(),
-        });
-    }
-
-    fn submit_sudo(&mut self) {
-        let Some(prompt) = &mut self.sudo else { return };
-        let password = std::mem::take(&mut prompt.password);
-        let (tx, rx) = mpsc::channel();
-        self.sudo_rx = Some(rx);
-        thread::spawn(move || {
-            use std::io::Write;
-            let result = std::process::Command::new("sudo")
-                .args(["-S", "-p", ""])
-                .stdin(std::process::Stdio::piped())
-                .stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::null())
-                .spawn()
-                .and_then(|mut child| {
-                    if let Some(mut stdin) = child.stdin.take() {
-                        let _ = writeln!(stdin, "{}", password);
-                    }
-                    child.wait().map(|_| ())
-                });
-            let _ = tx.send(result);
-        });
-    }
-
-    fn sudo_panel(&mut self, ctx: &Context) {
-        if let Some(rx) = &self.sudo_rx {
-            match rx.try_recv() {
-                Ok(Ok(())) => {
-                    self.sudo_rx = None;
-                    self.sudo = None;
-                    self.message = "sudo authenticated — restart Trace for full mode".into();
-                }
-                Ok(Err(e)) => {
-                    self.sudo_rx = None;
-                    if let Some(p) = &mut self.sudo {
-                        p.error = format!("Authentication failed: {e}");
-                    }
-                }
-                Err(mpsc::TryRecvError::Disconnected) => {
-                    self.sudo_rx = None;
-                    if let Some(p) = &mut self.sudo {
-                        p.error = "Authentication failed".into();
-                    }
-                }
-                Err(_) => {}
-            }
-        }
-        let Some(prompt) = &mut self.sudo else { return };
-        let mut cancel = false;
-        let mut submit = false;
-        TopBottomPanel::top("sudo").show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.colored_label(RED, "sudo:");
-                ui.add(
-                    TextEdit::singleline(&mut prompt.password)
-                        .password(true)
-                        .hint_text("password")
-                        .desired_width(220.),
-                );
-                if ui.button("Authenticate").clicked() {
-                    submit = true;
-                }
-                if ui.button("Cancel").clicked() {
-                    cancel = true;
-                }
-                if !prompt.error.is_empty() {
-                    ui.colored_label(RED, &prompt.error);
-                }
-            });
-        });
-        if submit {
-            self.submit_sudo();
-        }
-        if cancel {
-            self.sudo = None;
-            self.sudo_rx = None;
-        }
-    }
-
     fn gpu_panel(&mut self, ctx: &Context) {
         let Some(g) = self.gpu.clone() else { return };
         if !g.present() {
@@ -684,6 +648,13 @@ impl Desk {
             .resizable(true)
             .default_height(150.)
             .min_height(80.)
+            .frame(
+                Frame::group(&ctx.style())
+                    .fill(BG)
+                    .corner_radius(CornerRadius::same(10))
+                    .inner_margin(Margin::same(8))
+                    .outer_margin(Margin::same(4)),
+            )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("GPU").size(17.).strong());
@@ -787,7 +758,7 @@ fn graph(
         Sense::hover(),
     );
     let p = ui.painter_at(r);
-    card(&p, r, BORDER, Color32::from_rgb(15, 20, 26));
+    card(&p, r, BORDER, PANEL_DK);
     for i in 1..(r.width() / 22.) as i32 {
         for j in 1..(r.height() / 22.) as i32 {
             p.circle_filled(r.min + vec2(i as f32 * 22., j as f32 * 22.), 0.85, BORDER);
@@ -1084,7 +1055,6 @@ impl eframe::App for Desk {
             self.last_flow = std::time::Instant::now();
         }
         self.top(ctx);
-        self.sudo_panel(ctx);
         self.sidebar(ctx);
         if self.tab == Tab::Activity {
             self.gpu_panel(ctx);
@@ -1103,9 +1073,11 @@ impl Desk {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Activity map").strong().size(21.));
                 if self.frozen.is_some() {
-                    ui.colored_label(
-                        RED,
+                    pill_chip(
+                        ui,
                         if self.replay { "Replay" } else { "Paused view" },
+                        RED,
+                        PANEL_DK,
                     );
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -1183,12 +1155,16 @@ impl Desk {
                 ui.colored_label(DIM, rows.len().to_string());
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     for (index, k) in TYPES.iter().enumerate().rev() {
-                        ui.selectable_value(
-                            &mut self.filter,
-                            index,
-                            RichText::new(*k)
-                                .color(if index == 0 { WHITE } else { color(k) }),
-                        );
+                        if pill_button_color(
+                            ui,
+                            k,
+                            if index == 0 { WHITE } else { color(k) },
+                            self.filter == index,
+                        )
+                        .clicked()
+                        {
+                            self.filter = index;
+                        }
                     }
                 });
             });
@@ -1223,12 +1199,12 @@ impl Desk {
                     );
                     if e.kind == "Network" {
                         ui.colored_label(DIM, "Linux reports endpoints and transfer sizes. For HTTP bodies, open a HAR capture or follow an HTTP log.");
-                        if ui.button("Inspect requests").clicked() {
+                        if action_button(ui, "Inspect requests").clicked() {
                             self.inspector.open = true;
                             self.details = None;
                         }
                     }
-                    if ui.button("Copy details").clicked() {
+                    if action_button(ui, "Copy details").clicked() {
                         ctx.copy_text(info.clone());
                     }
                     ScrollArea::vertical().max_height(450.).show(ui, |ui| {
@@ -1252,8 +1228,7 @@ impl Desk {
             ui.label(RichText::new("System").strong().size(21.));
             ui.colored_label(DIM, "CPU • RAM • Disk • GPU • Processes");
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui
-                    .selectable_label(self.scope_filter.is_none(), "All")
+                if pill_button(ui, "All", self.scope_filter.is_none())
                     .on_hover_text("Show user, system and kernel processes")
                     .clicked()
                 {
@@ -1261,8 +1236,7 @@ impl Desk {
                 }
                 for scope in procclass::Scope::ALL.iter().rev() {
                     let active = self.scope_filter == Some(*scope);
-                    if ui
-                        .selectable_label(active, scope.as_str())
+                    if pill_button(ui, scope.as_str(), active)
                         .on_hover_text(match scope {
                             procclass::Scope::User => "Your session apps and processes",
                             procclass::Scope::System => "Root daemons and system services",
