@@ -63,6 +63,18 @@ masking) — the only fully portable module.
 | UAC administrator manifest | run with `sudo` for privileged features |
 | MSI/EXE packaging | distro packages / single binary (see Packaging) |
 
+## Install as an app
+
+```sh
+./packaging/install.sh          # system-wide to /usr/local (trace + desktop menu)
+./packaging/install.sh --user   # per-user to ~/.local
+trace                           # run it (or find "Trace" in your desktop menu)
+./packaging/uninstall.sh        # remove (--user / --prefix to match the install)
+```
+
+For full mode after installing, see the Permissions note above
+(`scripts/run.sh --root` from a checkout).
+
 ## Get started
 
 ```sh

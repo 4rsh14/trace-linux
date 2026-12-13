@@ -33,4 +33,5 @@ package() {
   cd "$pkgname-$pkgver"
   install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
   install -Dm644 assets/Trace.png "$pkgdir/usr/share/pixmaps/trace-linux.png"
+  install -Dm644 packaging/trace-linux.desktop "$pkgdir/usr/share/applications/trace-linux.desktop"
 }

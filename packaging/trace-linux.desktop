@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Trace
+GenericName=Activity Monitor
+Comment=Live Linux activity monitor: processes, firewall, network, DNS, files
+Exec=trace-linux %F
+Icon=trace-linux
+Terminal=false
+Categories=System;Monitor;
+Keywords=monitor;process;firewall;network;dns;system;
+StartupWMClass=Trace
