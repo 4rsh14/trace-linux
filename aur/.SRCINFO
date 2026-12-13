@@ -13,7 +13,7 @@ pkgbase = trace-linux
 	depends = zenity
 	depends = libnotify
 	optdepends = nvidia-utils: GPU monitoring via nvidia-smi
-	source = trace-linux-1.0.0.tar.gz::https://github.com/4rsh14/trace-linux/archive/refs/tags/1.0.0.tar.gz
+	source = trace-linux-1.0.0.tar.gz::https://github.com/4rsh14/trace-linux/archive/refs/tags/v1.0.0.tar.gz
 	sha256sums = SKIP
 
 pkgname = trace-linux
