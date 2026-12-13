@@ -223,4 +223,4 @@ in Requirements above.
 ## Upstream
 
 Original project: <https://github.com/sajjadmrx/Trace>
-License follows the upstream repository.
+Released under the MIT License (see LICENSE). Based on sajjadmrx/Trace by sajjadmrx — upstream code remains © its authors; see LICENSE for details.
