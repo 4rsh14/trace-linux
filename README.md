@@ -188,13 +188,17 @@ usernames — they stay local until you move or share them.
 
 ```sh
 cargo build --release     # binary: target/release/trace-linux (12 MB)
-cargo test                # 9 unit tests (parsers, counters, DNS, roundtrip)
+cargo test                # 58 unit tests (parsers, counters, DNS, roundtrip)
 ```
 
 Requires a Rust toolchain (edition 2024). Runtime tools (nft, ss,
 notify-send, zenity, xdg-open): see Requirements above.
 
 ## Packaging
+
+An Arch package recipe lives in [`aur/PKGBUILD`](aur/PKGBUILD)
+(pkgver 1.0.0, matching the `v1.0.0` tag). AUR submission is pending
+the Arch incident — build from source meanwhile (see Get started).
 
 TODO: `scripts/build-deb.sh` placeholder — package the release binary
 plus a `.desktop` entry (`scripts/trace-linux.desktop`) with your
@@ -204,6 +208,17 @@ linked against system libc/libm/libgcc_s (not fully static) — build
 on the oldest distro you target; libnotify is invoked as a subprocess
 (`notify-send`), not linked. Package names for the runtime tools are
 in Requirements above.
+
+## Related projects & sites
+
+- **This project's site:** [4rsh14.github.io/trace-linux](https://4rsh14.github.io/trace-linux/)
+- **Server edition (headless)** — web dashboard + TUI, no GUI, for servers/SSH/systemd:
+  [repo](https://github.com/4rsh14/trace-linux-server) ·
+  [site](https://4rsh14.github.io/trace-linux-server/)
+- **macOS sibling** — same UI and JSONL format on macOS:
+  [repo](https://github.com/4rsh14/trace-mac) ·
+  [site](https://4rsh14.github.io/trace-mac/)
+- **Main page:** [4rsh14.github.io](https://4rsh14.github.io/)
 
 ## Upstream
 
