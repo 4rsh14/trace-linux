@@ -94,6 +94,13 @@ if [ "$MODE" = "user" ]; then
 fi
 install -Dm644 packaging/trace-linux.desktop "$APPS_DIR/trace-linux.desktop"
 
+# Record the installed version so packaging/update.sh can tell what is
+# currently installed (falls back to "unknown" if Cargo.toml has none).
+INSTALLED_VERSION="$(sed -n 's/^version = "\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)"
+[ -n "$INSTALLED_VERSION" ] || INSTALLED_VERSION="unknown"
+mkdir -p "$PREFIX/share/trace-linux"
+printf '%s\n' "$INSTALLED_VERSION" > "$PREFIX/share/trace-linux/VERSION"
+
 # Refresh caches when their tools are present (best effort only).
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true
@@ -119,6 +126,7 @@ Installed Trace to $PREFIX:
   $BIN_DIR/trace -> trace-linux
   $PREFIX/share/pixmaps/trace-linux.png
   $APPS_DIR/trace-linux.desktop
+  $PREFIX/share/trace-linux/VERSION
 
 Next steps:
   Run \`trace\` to launch (or use the desktop-menu entry "Trace").

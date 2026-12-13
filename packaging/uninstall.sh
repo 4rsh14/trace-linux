@@ -67,6 +67,8 @@ if [ "$MODE" = "user" ]; then
   fi
 fi
 rm -f "$PREFIX/share/applications/trace-linux.desktop"
+# Version metadata written by install.sh/update.sh.
+rm -rf "$PREFIX/share/trace-linux"
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database "$PREFIX/share/applications" >/dev/null 2>&1 || true
 fi

@@ -75,6 +75,12 @@ trace                           # run it (or find "Trace" in your desktop menu)
 For full mode after installing, see the Permissions note above
 (`scripts/run.sh --root` from a checkout).
 
+### Updating
+
+* AUR users update automatically: `yay -S trace-linux` (or your AUR helper).
+* install.sh installs: `./packaging/update.sh` (`--check` only reports).
+* Source checkouts: `git pull && ./scripts/run.sh`.
+
 ## Get started
 
 ```sh
