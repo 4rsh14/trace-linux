@@ -2,6 +2,13 @@
 name = "trace-linux"
 version = "1.0.0"
 edition = "2024"
+description = "Live Linux activity monitor: processes, nftables firewall, network, DNS, files, system metrics"
+repository = "https://github.com/4rsh14/trace-linux"
+homepage = "https://4rsh14.github.io/trace-linux/"
+license = "MIT"
+readme = "README.md"
+keywords = ["monitoring", "activity-monitor", "linux", "network", "firewall"]
+categories = ["command-line-utilities", "development-tools::debugging"]
 
 [dependencies]
 eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }

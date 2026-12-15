@@ -1,8 +1,17 @@
 # Trace for Linux
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Platform: Linux](https://img.shields.io/badge/platform-Linux-lightgrey)](#requirements)
+[![Language: Rust](https://img.shields.io/badge/language-Rust-orange)](#build--test)
+[![Website](https://img.shields.io/badge/website-4rsh14.github.io/trace--linux-blue)](https://4rsh14.github.io/trace-linux/)
+
 A live Linux activity monitor for processes, firewall (nftables) changes,
 network connections, DNS queries and file activity — built with Rust.
 Ported from [sajjadmrx/Trace](https://github.com/sajjadmrx/Trace) (Windows).
+
+![Trace for Linux network view](docs/assets/linux-network.webp)
+
+Project page: <https://4rsh14.github.io/trace-linux/> · Repo: <https://github.com/4rsh14/trace-linux> · Server edition: <https://4rsh14.github.io/trace-linux-server/>
 
 Select a process to follow its activity, inspect individual events and
 replay a saved session. The event log format (JSON Lines) is identical
@@ -218,8 +227,8 @@ An Arch package recipe lives in [`aur/PKGBUILD`](aur/PKGBUILD)
 (pkgver 1.0.0, matching the `v1.0.0` tag). AUR submission is pending
 the Arch incident — build from source meanwhile (see Get started).
 
-TODO: `scripts/build-deb.sh` placeholder — package the release binary
-plus a `.desktop` entry (`scripts/trace-linux.desktop`) with your
+TODO: no `.deb` build script yet (`scripts/build-deb.sh` does not exist) — package the release binary
+plus a `.desktop` entry (`packaging/trace-linux.desktop`) with your
 distro tooling, or simply distribute the binary and run it with
 `scripts/run.sh --root` for full mode. Note the binary is dynamically
 linked against system libc/libm/libgcc_s (not fully static) — build
@@ -242,3 +251,9 @@ in Requirements above.
 
 Original project: <https://github.com/sajjadmrx/Trace>
 Released under the MIT License (see LICENSE and UPSTREAM.md). Based on sajjadmrx/Trace by sajjadmrx — upstream code remains © its authors; see LICENSE for details.
+
+## License
+
+MIT — see [LICENSE](LICENSE). This project is a port of
+[sajjadmrx/Trace](https://github.com/sajjadmrx/Trace); upstream attribution
+and license details are in [UPSTREAM.md](UPSTREAM.md).
