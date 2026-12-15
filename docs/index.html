@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trace for Linux — live activity monitor</title>
-<meta name="description" content="A live Linux activity monitor for processes, firewall (nftables) changes, network connections, DNS queries and file activity. Ported from sajjadmrx/Trace (Windows).">
+<meta name="description" content="Live Linux activity monitor: processes, nftables firewall, network connections, DNS queries, file activity, CPU/RAM/disk/GPU. Ported from Windows Trace.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="canonical" href="https://4rsh14.github.io/trace-linux/">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 <meta name="author" content="Arshia (4rsh14)">
@@ -96,7 +97,7 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="#"><img src="assets/upstream/Trace.svg" alt="Trace logo">Trace <span style="color:var(--dim);font-weight:400">for Linux</span></a>
+    <a class="logo" href="#"><img src="assets/upstream/Trace.svg" alt="Trace logo" width="30" height="30">Trace <span style="color:var(--dim);font-weight:400">for Linux</span></a>
     <nav aria-label="Primary">
       <a href="#features">Features</a>
       <a href="#run">Run it</a>
@@ -128,7 +129,7 @@
       <a class="btn" href="https://github.com/sajjadmrx/Trace">Original Windows project ↗</a>
     </div>
     <figure class="shot">
-      <img src="assets/linux-network.png" width="1876" height="998" fetchpriority="high" decoding="async" alt="Trace for Linux — Activity tab showing live TCP events for Telegram, zen and command-code, with the NVIDIA GPU panel">
+      <img src="assets/linux-network.png" width="1876" height="998" fetchpriority="high" decoding="async" alt="Trace for Linux Activity tab: live TCP events, process sidebar and GPU panel">
       <figcaption>Trace for Linux, Activity tab (basic mode, unprivileged): live TCP opened/ended events, process sidebar with sparklines, GPU panel (GTX 1050 Ti, 40%, 33&nbsp;°C). The firewall feed shows “offline” because nftables needs root — see <a href="#run">full mode</a>.</figcaption>
     </figure>
   </div>
