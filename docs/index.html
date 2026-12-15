@@ -3,13 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="google-site-verification" content="X2FVbDhzrzBcgBtq_Lzo5MQYQcBmM1u5a9_6EHPx3Fo" />
 <title>Trace for Linux — live activity monitor</title>
 <meta name="description" content="A live Linux activity monitor for processes, firewall (nftables) changes, network connections, DNS queries and file activity. Ported from sajjadmrx/Trace (Windows).">
+<link rel="canonical" href="https://4rsh14.github.io/trace-linux/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="author" content="Arshia (4rsh14)">
+<meta name="theme-color" content="#0e1217">
 <meta property="og:title" content="Trace for Linux">
 <meta property="og:description" content="Live Linux activity monitor: processes, nftables firewall, network, DNS, files, CPU/RAM/disk/GPU.">
-<meta property="og:image" content="assets/linux-network.png">
+<meta property="og:image" content="https://4rsh14.github.io/trace-linux/assets/linux-network.png">
+<meta property="og:image:alt" content="Trace for Linux Activity tab showing live TCP events, process sidebar and GPU panel">
+<meta property="og:image:width" content="1876">
+<meta property="og:image:height" content="998">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://4rsh14.github.io/trace-linux/">
+<meta property="og:site_name" content="Trace for Linux">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Trace for Linux — live activity monitor">
+<meta name="twitter:description" content="Live Linux activity monitor: processes, nftables firewall, network, DNS, files, CPU/RAM/disk/GPU.">
+<meta name="twitter:image" content="https://4rsh14.github.io/trace-linux/assets/linux-network.png">
 <link rel="icon" href="assets/upstream/Trace.svg" type="image/svg+xml">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Trace for Linux","applicationCategory":"System Utilities","operatingSystem":"Linux","description":"Live Linux activity monitor for processes, nftables firewall changes, network connections, DNS queries and file activity, with a System tab for CPU/RAM/disk/GPU.","url":"https://4rsh14.github.io/trace-linux/","codeRepository":"https://github.com/4rsh14/trace-linux","license":"https://opensource.org/licenses/MIT","isBasedOn":"https://github.com/sajjadmrx/Trace","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Arshia","alternateName":"4rsh14","url":"https://4rsh14.github.io/"},"sameAs":["https://github.com/4rsh14/trace-linux","https://4rsh14.github.io/trace-mac/","https://4rsh14.github.io/trace-linux-server/"]}
+</script>
 <style>
   :root{
     --bg:#0e1217; --panel:#151a21; --panel2:#0f141a; --border:#303947;
@@ -72,15 +89,15 @@
   .note b{color:var(--text)}
   footer{margin-top:60px;border-top:1px solid var(--border);padding:26px 0 40px;color:var(--dim);font-size:14px}
   footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
-  @media(max-width:640px){nav{display:none}}
+  @media(max-width:640px){header.top .wrap{flex-wrap:wrap}nav{margin-left:0;flex-basis:100%;gap:14px;font-size:14px}}
 </style>
 </head>
 <body>
 
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="#"><img src="assets/upstream/Trace.svg" alt="">Trace <span style="color:var(--dim);font-weight:400">for Linux</span></a>
-    <nav>
+    <a class="logo" href="#"><img src="assets/upstream/Trace.svg" alt="Trace logo">Trace <span style="color:var(--dim);font-weight:400">for Linux</span></a>
+    <nav aria-label="Primary">
       <a href="#features">Features</a>
       <a href="#run">Run it</a>
       <a href="#how">How it works</a>
@@ -91,10 +108,10 @@
   </div>
 </header>
 
-<div class="wrap">
+<main class="wrap">
 
   <div class="hero">
-    <h1>See what your PC is <span class="accent">really doing</span></h1>
+    <h1>Trace for Linux: see what your PC is <span class="accent">really doing</span></h1>
     <p class="lede">Trace for Linux is a live activity monitor that watches processes, firewall
       (nftables) changes, network connections, DNS queries and file activity — with a
       Task-Manager-style system overview for CPU, RAM, disk and GPU. Select a process,
@@ -111,7 +128,7 @@
       <a class="btn" href="https://github.com/sajjadmrx/Trace">Original Windows project ↗</a>
     </div>
     <figure class="shot">
-      <img src="assets/linux-network.png" alt="Trace for Linux — Activity tab showing live TCP events for Telegram, zen and command-code, with the NVIDIA GPU panel">
+      <img src="assets/linux-network.png" width="1876" height="998" fetchpriority="high" decoding="async" alt="Trace for Linux — Activity tab showing live TCP events for Telegram, zen and command-code, with the NVIDIA GPU panel">
       <figcaption>Trace for Linux, Activity tab (basic mode, unprivileged): live TCP opened/ended events, process sidebar with sparklines, GPU panel (GTX 1050 Ti, 40%, 33&nbsp;°C). The firewall feed shows “offline” because nftables needs root — see <a href="#run">full mode</a>.</figcaption>
     </figure>
   </div>
@@ -170,20 +187,20 @@
     <p class="sub">Screenshots from the original Windows Trace by <a href="https://github.com/sajjadmrx/Trace">sajjadmrx</a> — the UI, layout and ideas this port is based on.</p>
     <div class="gallery">
       <figure>
-        <img src="assets/upstream/activity.png" alt="Original Windows Trace — activity map view">
+        <img src="assets/upstream/activity.png" width="1800" height="1060" loading="lazy" decoding="async" alt="Original Windows Trace — activity map view showing process events">
         <figcaption>Original: activity map (Windows ETW + ToolHelp)</figcaption>
       </figure>
       <figure>
-        <img src="assets/upstream/firewall.png" alt="Original Windows Trace — firewall view">
+        <img src="assets/upstream/firewall.png" width="1800" height="1060" loading="lazy" decoding="async" alt="Original Windows Trace — firewall view showing Windows Firewall events">
         <figcaption>Original: Windows Firewall event channel view</figcaption>
       </figure>
       <figure>
-        <img src="assets/upstream/network.png" alt="Original Windows Trace — network view">
+        <img src="assets/upstream/network.png" width="1800" height="1060" loading="lazy" decoding="async" alt="Original Windows Trace — network view showing TCP connections per process">
         <figcaption>Original: network connections view</figcaption>
       </figure>
     </div>
     <figure class="shot" style="margin-top:16px">
-      <img src="assets/linux-activity.png" alt="Trace for Linux — process lifecycle events on the activity map">
+      <img src="assets/linux-activity.png" width="1876" height="998" loading="lazy" decoding="async" alt="Trace for Linux — process lifecycle events on the activity map">
       <figcaption>Trace for Linux: process lifecycle events (Started / Child started) flowing from kthreadd — real capture on the dev machine.</figcaption>
     </figure>
   </section>
@@ -260,7 +277,7 @@ sudo dnf install nftables iproute libnotify zenity xdg-utils dejavu-sans-fonts</
     </div>
   </section>
 
-</div>
+</main>
 
 <footer>
   <div class="wrap">
